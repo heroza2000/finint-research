@@ -12,6 +12,16 @@ license: MIT
 version: 0.1.0
 date-released: "2026-12-14"
 repository-code: "https://github.com/heroza2000/finint-research"
+url: "https://ssrn.com/abstract=7826598"
+preferred-citation:
+  type: article
+  title: "Financial Intelligence from Institutional Ownership Networks: Co-Holding Structure in 1.64 Million Form 13F Positions, and Four Data Defects That Each Produced a Finding"
+  year: 2026
+  url: "https://ssrn.com/abstract=7826598"
+  authors:
+    - family-names: Ozagho
+      given-names: Hero
+      orcid: "https://orcid.org/0009-0005-2220-325X"
 authors:
   - family-names: Ozagho
     given-names: Hero

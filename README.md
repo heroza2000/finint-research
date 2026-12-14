@@ -1,5 +1,7 @@
 # FININT: institutional ownership networks from SEC Form 13F
 
+Paper: [SSRN 7826598](https://ssrn.com/abstract=7826598) (`paper/Ozagho - FININT v1.0.pdf`)
+
 Does a network built from real counterparties — who actually holds what —
 carry structure that a network inferred from prices does not?
 
@@ -52,6 +54,13 @@ examined. Not a finding.
 ![Dissolution](figures/fig2_dissolution.png)
 ![Similarity distribution](figures/fig3_similarity_distribution.png)
 ![Against the null](figures/fig4_against_null.png)
+
+## Companion studies
+
+- [SSRN 7822378](https://ssrn.com/abstract=7822378) Factor structure and apparent causal
+  precedence in US equity returns
+- [SSRN 7823378](https://ssrn.com/abstract=7823378) Measurement and signature
+  intelligence for equity price series
 
 ## Why this matters for the companion papers
 
