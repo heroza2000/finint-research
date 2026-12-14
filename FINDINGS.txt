@@ -1,0 +1,41 @@
+FININT -- institutional ownership networks from SEC Form 13F
+==============================================================
+
+Component structure of the holder matrix (latest quarter)
+
+  PC1 share of variance        0.785
+  median cosine, raw           +0.849
+  median cosine, 1 removed     -0.030
+  pairs above 0.8, raw         2133 of 3486
+  pairs above 0.8, 1 removed   4
+  dissolution of strong pairs  99.8%
+  pairs above 0.5, 1 removed   86 (from 3097)
+
+Residual pairs against the permutation null
+
+  pairs tested                 3486
+  above own 95th pct of null   299 (chance alone: 174)
+  strongest surviving pair     AMZN-GOOGL 0.810
+
+  No individual pair is separable from the null's own maximum.
+  The count is above chance; the pairs are not readable one by one.
+
+Holder concentration (sum of squared weights)
+
+  securities                   84
+  median HHI                   0.0322
+  implied effective holders    31
+  most dispersed               TSM, SPOT, ASML
+  most concentrated            AXP, CAMT, ACLS
+
+Against the return network (SSRN 7822378)
+
+  1 factor(s) removed: 102 pairs carry a Granger edge, Mann-Whitney p = 0.767
+  5 factor(s) removed: 32 pairs carry a Granger edge, Mann-Whitney p = 0.027
+
+  Not a finding. At 5 factors the permutation test gives
+  p = 0.062 on n = 32, and two specifications were examined.
+
+Figures above are read from results/. See README.md for the
+argument and CLAUDE.md for the four data defects behind it.
+

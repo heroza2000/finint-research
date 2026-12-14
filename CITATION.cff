@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite it as below."
+title: "FININT: institutional ownership networks from SEC Form 13F"
+abstract: >-
+  Co-holding networks built from 1.64 million SEC Form 13F holdings across
+  8,476 institutional managers, 84 US large-capitalisation securities and
+  eight quarters. The first principal component carries 78.5% of the holder
+  matrix variance and its removal dissolves 99.8% of strong pairwise links,
+  more completely than the analogous operation on returns or turnover.
+type: software
+license: MIT
+version: 0.1.0
+date-released: "2026-12-14"
+repository-code: "https://github.com/heroza2000/finint-research"
+authors:
+  - family-names: Ozagho
+    given-names: Hero
+    orcid: "https://orcid.org/0009-0005-2220-325X"
+    affiliation: "Ozagho Innovations LLC"
+keywords:
+  - institutional ownership
+  - Form 13F
+  - network analysis
+  - factor structure
+  - financial intelligence
+references:
+  - type: article
+    title: "Factor Structure and Apparent Causal Precedence in US Equity Returns"
+    authors:
+      - family-names: Ozagho
+        given-names: Hero
+    url: "https://ssrn.com/abstract=7822378"
+  - type: article
+    title: "Measurement and Signature Intelligence for Equity Price Series"
+    authors:
+      - family-names: Ozagho
+        given-names: Hero
+    url: "https://ssrn.com/abstract=7823378"

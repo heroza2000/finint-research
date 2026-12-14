@@ -1,0 +1,16 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Secrets -- never commit
+.env
+*.pem
+*.key
+secrets.toml
+
+# Regenerable and large: SEC archives, the cleaned panel, third-party prices
+raw/
+panels/
+data/
