@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Financial Intelligence from Institutional Ownership Networks</title>
+<link rel="stylesheet" href="ieee.css">
+</head>
+<body>
+
+<div id="titleblock">
+  <h1>Financial Intelligence from Institutional Ownership Networks</h1>
+  <p class="sub">Co-Holding Structure in 1.64 Million Form 13F Positions, and Four Data Defects That Each Produced a Finding</p>
+  <p class="author">Hero Ozagho</p>
+  <p class="affil">Ozagho Innovations, LLC, Irvine, California, USA<br>
+  ORCID 0009-0005-2220-325X &nbsp;&middot;&nbsp; heroza2000@yahoo.com</p>
+  <p class="affil">Version 1.0 &nbsp;&middot;&nbsp; 14 December 2026</p>
+</div>
+
+<div id="abstract">
+<span class="lead">Abstract&mdash;</span>Financial intelligence asks what can be learned from the
+movement of funds rather than from prices. The hypothesis tested here is that a network built from
+real counterparties&mdash;which institutions actually hold which securities&mdash;carries structure
+that a network inferred from returns does not. It does not. Using 1,643,221 holdings reported by
+8,476 institutional managers on SEC Form 13F across 84 US large-capitalisation securities and eight
+quarters from September 2024 to June 2026, the first principal component of the holder matrix carries
+78.5% of its variance against 42.8% for the market factor in returns on the same scale, and 80.3%
+against 37.7% once each is standardised. Removing one component moves median pairwise co-holding
+similarity from 0.849 to &minus;0.030 and collapses pairs above 0.8 from 2,133 of 3,486 to four.
+The ownership network is not a richer object than the price network once index exposure is removed;
+it is a larger single factor with less underneath it. At a common 0.5 threshold the two dissolve at
+almost the same rate, 97.2% against 95.3%, and what separates them is density beforehand: 89% of
+ownership pairs clear that threshold against 16% of return pairs. Residual structure is real in
+aggregate and not localisable. Against a null that permutes each manager's weights across securities,
+61 pairs survive above 0.5 where 18.4 are expected (p = 0.005), yet the strongest surviving pair
+(AMZN&ndash;GOOGL, 0.810) falls below the null's own maximum of 0.855, and implausible pairs sit
+among plausible ones at indistinguishable strength. Residual co-holding does not explain the lead-lag
+network of the companion study: a permutation test gives p = 0.062 at n = 32 across two
+specifications examined, which is reported as a null result. Four defects in the filing data are
+documented in full, each of which produced a confident wrong answer before being found; the most
+expensive was a cached price series wrong by a constant factor of eight, used as a validation
+reference, which silently deleted 99.7% of one security's rows and presented as an ownership
+concentration finding. Two errors of the author's own, both concerning the scale on which components
+are removed, are reported with their numerical effect. Code, tests and every result table are
+released at <code>https://github.com/heroza2000/finint-research</code>.
+</div>
+
+<div id="cols">
+
+<h2>I. Introduction</h2>
+
+<p class="first">A recurring hope in financial intelligence is that flows are more informative than
+prices. Prices are an equilibrium summary in which many causes are already mixed; a transaction
+network names counterparties, and a counterparty is a fact rather than an inference. If that hope is
+right, a network built from holdings should survive scrutiny that a network built from returns does
+not.</p>
+
+<p>SEC Form 13F is the largest public source of such data for US equities. Institutional managers
+exercising discretion over at least $100 million in Section 13(f) securities report their long
+positions quarterly, and the Commission publishes the filings as structured data sets. The result is
+a bipartite graph of managers and securities, observed directly, with no model between the observer
+and the relationship.</p>
+
+<p>This paper projects that graph onto the securities and asks what the resulting co-holding network
+contains. The answer is deflationary and it is the paper's main result. Almost all of the network is
+one component, and that component is index ubiquity: the same few managers hold everything, so every
+pair of large-capitalisation securities looks strongly connected before anything is asked of the
+data. The component is larger here than the analogous component in returns, not smaller, and removing
+it leaves less behind.</p>
+
+<p>The second contribution is methodological and is, in practice, the more transferable one. Four
+distinct defects in the filing data were found during the study. Each had already produced a result
+that looked like a finding. They are reported here in full, with the magnitude of the error each
+caused, because the pattern they share&mdash;a data problem presenting as structure rather than as
+missing data&mdash;is not specific to Form 13F.</p>
+
+<h3>A. Contributions</h3>
+
+<ol class="roadmap">
+<li>A direct comparison of component structure in ownership and in returns on a common universe,
+reported on both the covariance and the correlation scale, with the conclusion shown to be
+insensitive to that choice.</li>
+<li>A permutation null for co-holding that preserves each manager's size and position shape and
+destroys only which securities it chose to hold together, and the finding that this null separates
+the aggregate count of residual links from chance but does not separate any individual pair.</li>
+<li>A test of whether residual co-holding explains the apparent lead-lag network of the companion
+study [14], reported as a null result rather than as the marginal positive that a single
+specification would have supported.</li>
+<li>Four data defects documented with their numerical consequences, and two errors of the author's
+own reported in the same terms.</li>
+</ol>
+
+<h2>II. Related Work</h2>
+
+<p class="first">Institutional ownership and its effect on prices has a long literature. Gompers
+and Metrick [1] establish the relationship between institutional demand and equity prices; Lewellen
+[2] finds that institutional holdings in aggregate deviate little from the market portfolio, which
+anticipates the dominance of the common component reported here. Ben-David et al. [3] document the
+concentration of assets in a small number of very large managers, which is the mechanism behind
+that dominance.</p>
+
+<p>The closest work to this study is Ant&oacute;n and Polk [4], who connect stocks through shared
+active mutual fund owners and show that the degree of shared ownership forecasts cross-sectional
+variation in return correlation, controlling for exposure to systematic factors. Their result is
+positive and well identified, resting in part on the 2003 mutual fund trading scandal as a natural
+experiment. The null reported in Section V-D of this paper does not contradict it, and should not be
+read as doing so; Section VI sets out why the two designs are not comparable.</p>
+
+<p>Common ownership has also been studied for its product-market consequences [5], a literature
+concerned with the same matrix for different reasons. Random matrix theory supplies the standard
+tool for deciding how much of an empirical correlation matrix is noise [6], [7]; the
+Mar&ccaron;enko&ndash;Pastur edge is used here to set the number of components the comparison in
+Section V-D removes. The lead-lag network that this study tests against is taken from the companion
+paper [14], which applies Granger causality [8] with Benjamini&ndash;Hochberg control [9] to the same
+universe. A third companion study [15] assesses the measurement properties of price-derived
+signatures on that universe.</p>
+
+<h2>III. Data</h2>
+
+<h3>A. Universe and filings</h3>
+
+<p>The universe is the 84 US large-capitalisation securities of the companion studies, chosen there
+and reused unchanged so that the three sit on a common sample. Holdings come from the SEC Form 13F
+structured data sets for eight filing windows covering September 2024 to June 2026.</p>
+
+<p>The archives are keyed by filing window rather than by reporting period and contain a long tail of
+late and amended submissions reaching back many years. Only original <code>13F-HR</code> filings
+whose reporting period is the window's dominant one are retained, and only the latest filing per
+manager and period. Put and call rows and non-share amount types are dropped. Table I gives the
+resulting panel.</p>
+
+<table>
+<caption><span class="lbl">Table I.</span> The panel after extraction and cleaning</caption>
+<thead>
+<tr><th>Period</th><th class="num">Holdings</th><th class="num">Managers</th><th class="num">Securities</th></tr>
+</thead>
+<tbody>
+<tr><td>2024-09-30</td><td class="num">179,067</td><td class="num">6,083</td><td class="num">83</td></tr>
+<tr><td>2024-12-31</td><td class="num">192,178</td><td class="num">6,663</td><td class="num">84</td></tr>
+<tr><td>2025-03-31</td><td class="num">192,664</td><td class="num">6,693</td><td class="num">84</td></tr>
+<tr><td>2025-06-30</td><td class="num">198,821</td><td class="num">6,745</td><td class="num">84</td></tr>
+<tr><td>2025-09-30</td><td class="num">202,945</td><td class="num">6,729</td><td class="num">84</td></tr>
+<tr><td>2025-12-31</td><td class="num">217,383</td><td class="num">7,252</td><td class="num">84</td></tr>
+<tr><td>2026-03-31</td><td class="num">222,950</td><td class="num">7,363</td><td class="num">84</td></tr>
+<tr><td>2026-06-30</td><td class="num">237,213</td><td class="num">7,495</td><td class="num">84</td></tr>
+<tr class="sep"><td>Total</td><td class="num">1,643,221</td><td class="num">8,476</td><td class="num">84</td></tr>
+</tbody>
+</table>
+
+<h3>B. Issuer resolution</h3>
+
+<p>Form 13F reports an issuer name and a CUSIP, never a ticker, so the mapping to the universe must
+be constructed and then audited. Two failure modes matter.</p>
+
+<p>Registrant names carry state-of-incorporation suffixes and corporate forms that filers omit
+inconsistently, so names are normalised before matching. Dual share classes are harder: Alphabet's
+Class A and Class C file under one issuer name with different CUSIPs and comparable aggregate value,
+so the CUSIP carrying the most money is not necessarily the one the ticker denotes. Where more than
+one CUSIP carries real weight the reported title of class is used to choose, and the decision is
+recorded with its evidence rather than asserted. For Alphabet, 6,860 filers label CUSIP 02079K305 as
+Class A against 7 who call it Class C, and 6,055 label 02079K107 as Class C against 5 who call it
+Class A.</p>
+
+<p>The defect worth reporting is what happens when names alone are trusted. MKS Instruments renamed
+itself during the sample. Its new name does not normalise to its old one, so name-only matching
+dropped the security entirely&mdash;which is how the problem was noticed. Matching on name
+<em>or</em> CUSIP recovered 238,559 holdings for a quarter where name-only matching had found
+190,943, a gap of 25%. A rename that moves only part of a filer population leaves no visible hole at
+all. Matching is therefore on either key, never on one.</p>
+
+<h3>C. Units, splits, and a reference series that was not ground truth</h3>
+
+<p>Roughly six per cent of rows report VALUE in thousands of dollars rather than whole dollars, a
+survival of the pre-2023 convention. These filers are a negligible share of reported value and a
+large share of reported shares, so an aggregate formed as
+<span class="eq">&sum;value &divide; &sum;shares</span>
+is badly biased. On 2026Q2 that aggregate placed Apple's implied price at 58% of its close while
+95.7% of individual filers had it right. The check must therefore be per filer and never in
+aggregate.</p>
+
+<p>Share counts are as filed, so a split doubles every holder's count with no money moving, which a
+flow study reads as a universal doubling of position.</p>
+
+<p>The third problem is the one that cost most. An earlier version of the cleaner validated each
+row's implied price against a cached daily price panel and discarded rows that disagreed. That
+panel's SanDisk series is wrong by a constant factor of exactly eight in every period. The filter
+duly discarded 5,028 of 5,041 SanDisk rows&mdash;99.7%&mdash;and the output did not look like missing
+data. It looked like an ownership concentration of 0.55 for that security, which is a finding, and a
+false one. A reference series used as ground truth propagates its own errors as silent deletions, and
+silent deletions present as structure.</p>
+
+<p>The filings are internally redundant enough to police themselves. Within one period and security,
+thousands of managers independently report the same instrument on the same date, so the median
+implied price across them is a better reference than any external source and costs nothing. A row
+reporting in thousands sits three orders of magnitude below that median, which no honest disagreement
+does. Rows within a factor of three of the cell median are kept; rows a factor of about a thousand
+below it are multiplied by 1,000 and rechecked; the remainder are dropped. Of 1,650,017 rows, 98,826
+(5.99%) were repaired and 6,796 (0.41%) dropped.</p>
+
+<p>Table II summarises the four defects. Each is designed out rather than corrected downstream
+wherever that is possible, and each has a test that fails if the design is undone.</p>
+
+<div class="wide">
+<table>
+<caption><span class="lbl">Table II.</span> Four defects in the filing data, and what each produced before it was found</caption>
+<thead>
+<tr><th>Defect</th><th>Prevalence</th><th>What it produced</th><th>Treatment</th></tr>
+</thead>
+<tbody>
+<tr><td>VALUE reported in thousands</td><td>5.99% of rows</td><td>Aggregate implied price at 58% of close</td><td>Per-row repair against the cell median implied price</td></tr>
+<tr><td>Issuer rename invisible to name matching</td><td>25% of holdings in the affected quarter</td><td>A security vanishing entirely; partial losses leaving no trace</td><td>Match on name or CUSIP</td></tr>
+<tr><td>Split-contaminated share counts</td><td>All filers of a split security</td><td>Apparent universal doubling of position</td><td>Weights as within-security share fractions, in which splits cancel</td></tr>
+<tr><td>Cached price series wrong by a factor of eight</td><td>One security, every period</td><td>99.7% of its rows deleted, presenting as concentration of 0.55</td><td>No external reference; the filings validate themselves</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>D. The weight</h3>
+
+<p>A manager's weight on a security in a quarter is its share of all reported shares of that security
+in that quarter,</p>
+
+<p class="eq">w<sub>ij</sub> = s<sub>ij</sub> &divide; &sum;<sub>k</sub> s<sub>kj</sub>,</p>
+
+<p class="noindent">where <em>s<sub>ij</sub></em> is manager <em>i</em>'s reported share count in
+security <em>j</em>. A split multiplies every holder in a cell equally and cancels. No currency unit
+enters, so any units error surviving the repair cannot distort the weight either. This is a
+deliberate choice of a quantity that is immune to two of the four defects by construction rather than
+by remediation.</p>
+
+<h2>IV. Method</h2>
+
+<h3>A. The holder matrix</h3>
+
+<p class="first">For a given quarter the weights form a matrix with managers down the rows and
+securities across the columns, 7,495 by 84 in the final period. Securities are compared by the cosine
+similarity of their holder columns. Two securities are similar when the same managers hold them in
+the same proportions.</p>
+
+<h3>B. Removing the common component, and the scale</h3>
+
+<p>Components are removed by singular value decomposition on the centred matrix, zeroing the leading
+<em>k</em> singular values and reconstructing. The question of whether to standardise columns first
+is not a detail, and getting it wrong is the subject of one of the two author errors reported in
+Section V-E.</p>
+
+<p>For the holder matrix the columns are not standardised. Each already sums to one across managers,
+so they are commensurable in a way that returns are not, and standardising per security would change
+what a share means. For returns the columns are standardised, because return variances differ enough
+across names that the first covariance component is partly a volatility ranking rather than the
+common factor. On the published return panel this choice is worth 193 surviving Granger edges against
+105 [14]. The asymmetry between the two is deliberate and is pinned by a test.</p>
+
+<p>Because the choice matters, every cross-matrix comparison in Section V states its scale and the
+headline comparison is reported on both.</p>
+
+<h3>C. The permutation null</h3>
+
+<p>A null for co-holding must preserve what is not under test. Each manager's vector of weights is
+permuted across securities, which keeps that manager's size, the number of positions it holds and the
+shape of its position distribution, and destroys only which securities it chose to hold together.
+The null is therefore a market in which institutions are as large and as concentrated as they really
+are but allocate without regard to what else they own.</p>
+
+<p>Two hundred draws are taken with three components removed from both the observed and the permuted
+matrices, so that the comparison is between residuals treated identically. Three statistics are
+tracked: the count of pairs above 0.5, the count above 0.8, and the single largest residual
+similarity. The third is the one that matters for whether any individual pair can be read.</p>
+
+<h2>V. Results</h2>
+
+<h3>A. One component</h3>
+
+<p class="first">The raw co-holding network is dense to the point of carrying no information. Median
+pairwise similarity in the final quarter is 0.849 and 2,133 of 3,486 pairs exceed 0.8. The return
+network over the same names has median 0.348 and 14 pairs above 0.8.</p>
+
+<p>Figure 1 gives the component spectra. The first component of the holder matrix carries 78.5% of
+its variance against 42.8% for returns on the same covariance scale, and 80.3% against 37.7% once
+each is standardised. The gap is wider on the scale that standardises. Whichever is used, the
+ownership matrix is more nearly a single factor than the return matrix is.</p>
+
+
+
+<h3>B. What survives</h3>
+
+<p>Removing a single component takes median similarity from 0.849 to &minus;0.030 and collapses pairs
+above 0.8 from 2,133 to four, a dissolution of 99.8%. Table III reports the sweep and Figure 2 plots
+it. Counts beyond one component are small enough that their ordering is noise.</p>
+
+<figure class="wide">
+<img src="figs/fig1_variance_shares.png" alt="Component variance shares for ownership and returns on both scales">
+<figcaption><span class="lbl">Fig. 1.</span> Share of variance on each of the first ten components,
+for the holder matrix of the final quarter and for the daily return panel of the companion study, on
+the covariance scale (left) and the correlation scale (right). Both panels are shown because the
+choice of scale changes the answer elsewhere in this work; here it does not change the conclusion,
+and the margin is larger on the right.</figcaption>
+</figure>
+
+<table>
+<caption><span class="lbl">Table III.</span> Surviving pairs of 3,486 as components are removed</caption>
+<thead>
+<tr><th class="num">Components</th><th class="num">Median</th><th class="num">&gt; 0.5</th><th class="num">&gt; 0.8</th></tr>
+</thead>
+<tbody>
+<tr><td class="num">0</td><td class="num">+0.849</td><td class="num">3,097</td><td class="num">2,133</td></tr>
+<tr><td class="num">1</td><td class="num">&minus;0.030</td><td class="num">86</td><td class="num">4</td></tr>
+<tr><td class="num">2</td><td class="num">&minus;0.022</td><td class="num">89</td><td class="num">0</td></tr>
+<tr><td class="num">3</td><td class="num">&minus;0.021</td><td class="num">61</td><td class="num">1</td></tr>
+<tr><td class="num">5</td><td class="num">&minus;0.024</td><td class="num">57</td><td class="num">2</td></tr>
+</tbody>
+</table>
+
+<figure>
+<img src="figs/fig2_dissolution.png" alt="Surviving pairs against components removed">
+<figcaption><span class="lbl">Fig. 2.</span> Pairs surviving two similarity thresholds as components
+are removed, on a symmetric-log scale. Almost all of the structure is in the first component.</figcaption>
+</figure>
+
+<p>The comparison with the price network needs care, and the way it was first reported was wrong.
+Quoting ownership's 99.8% dissolution at the 0.8 threshold against the return network's rate at the
+same threshold compares a ratio computed on 2,133 pairs with one computed on 14. At a common 0.5
+threshold, where both networks have hundreds of pairs, they behave almost identically: ownership
+falls from 3,097 to 86 (97.2%) and returns from 468 to 22 (95.3%).</p>
+
+<p>What separates the two is therefore not the rate at which the common component accounts for their
+links but how many links there were. Before removal, 88.8% of ownership pairs clear 0.5 against 15.6%
+of return pairs. The ownership network is not a denser object with more to find; it is a larger
+single factor with no more underneath it.</p>
+
+<figure>
+<img src="figs/fig3_similarity_distribution.png" alt="Distribution of pairwise similarity before and after removal">
+<figcaption><span class="lbl">Fig. 3.</span> The full distribution of pairwise co-holding similarity
+before and after one component is removed. The raw distribution is a single mass near 0.9; the
+residual is centred near zero with a right tail that Section V-C tests.</figcaption>
+</figure>
+
+<h3>C. Against the null</h3>
+
+<p>The residual right tail in Figure 3 is real in aggregate. Table IV gives the three statistics
+against 200 permutation draws with three components removed.</p>
+
+<table>
+<caption><span class="lbl">Table IV.</span> Residual structure against the permutation null, 200 draws, three components removed</caption>
+<thead>
+<tr><th>Statistic</th><th class="num">Observed</th><th class="num">Null mean</th><th class="num">Null max</th><th class="num">p</th></tr>
+</thead>
+<tbody>
+<tr><td>Pairs &gt; 0.5</td><td class="num">61</td><td class="num">18.4</td><td class="num">31</td><td class="num">0.005</td></tr>
+<tr><td>Pairs &gt; 0.8</td><td class="num">1</td><td class="num">0.05</td><td class="num">1</td><td class="num">0.055</td></tr>
+<tr><td>Largest pair</td><td class="num">0.810</td><td class="num">0.719</td><td class="num">0.855</td><td class="num">0.035</td></tr>
+</tbody>
+</table>
+
+<p>The count of residual links is clearly above chance: 61 pairs above 0.5 where the null averages
+18.4 and never exceeded 31 in 200 draws. Per pair, 299 of 3,486 exceed their own 95th-percentile null
+where 174 would be expected by construction.</p>
+
+<p>No individual pair can be read, and this is the more important half of the result. The strongest
+surviving pair, AMZN&ndash;GOOGL at 0.810, sits below the null's own maximum of 0.855: a market in
+which institutions allocate without regard to co-holding produced a stronger pair than the real one,
+in at least one draw of two hundred. Figure 4 shows every pair against its own null and makes the
+overlap visible.</p>
+
+<figure>
+<img src="figs/fig4_against_null.png" alt="Observed similarity against each pair's own null">
+<figcaption><span class="lbl">Fig. 4.</span> Each of 3,486 pairs plotted against the 95th percentile
+of its own null distribution. The 299 pairs above their own null are a genuine excess over the 174
+expected, but they are not separated from the null by a margin that would support naming any one of
+them.</figcaption>
+</figure>
+
+<p>Content confirms what the arithmetic says. Among the strongest residual pairs, AMGN&ndash;DHI
+(0.727) and GLW&ndash;WFC (0.713) sit alongside META&ndash;MSFT (0.725). Amgen and D. R. Horton have
+no economic relationship that a reader would propose; Meta and Microsoft have several. A statistic
+that ranks them together is measuring something other than economic relatedness, or is measuring
+nothing. Reporting the aggregate excess while naming pairs from the same table would be a precision
+the data does not support.</p>
+
+<h3>D. Against the price network</h3>
+
+<p>The companion study [14] reports 105 directed Granger pairs surviving false-discovery control on
+this universe after one component is removed. If co-holding drives apparent lead-lag structure,
+pairs carrying such an edge should show higher residual co-holding.</p>
+
+<p>With one component removed from the return panel, they do not: 102 pairs carry an edge, and a
+Mann&ndash;Whitney test gives p = 0.767. The Mar&ccaron;enko&ndash;Pastur edge for this panel implies
+five real factors; at five, 32 pairs carry an edge and the same test gives p = 0.027. That number
+does not survive scrutiny. A permutation test on the same comparison gives p = 0.062, the sample is
+32 pairs, and two specifications were examined, so a Bonferroni-corrected threshold would be 0.025.
+The result is reported as a null.</p>
+
+<p>This is a null result on a small sample, not evidence against the positive findings of
+Ant&oacute;n and Polk [4]; Section VI explains why the two cannot be compared.</p>
+
+<h3>E. Two errors of the author's own</h3>
+
+<p>Both concern the scale on which components are removed, and the second was made after the first
+had been documented.</p>
+
+<p>The first was in the Granger reimplementation used for Section V-D. Removing components on the
+covariance scale rather than the correlation scale produced 193 surviving edges where the companion
+study reports 105. The published method specifies standardisation correctly; the error was in the
+reimplementation, and it was caught only because that study's figure was available to reproduce
+against. A test now pins the value at 105.</p>
+
+<p>The second was in the variance comparison of Section V-A, where the returns share was first
+computed as 43% on the covariance scale and compared against an ownership figure whose scale was not
+stated. The like-for-like figure is 42.8% and the standardised figure is 37.7%. The conclusion was
+unaffected and in fact understated, but the comparison as first written was not a comparison. Every
+cross-matrix statement in this paper now names its scale, and Figure 1 reports both.</p>
+
+<p>The general lesson is the one that the first error should already have taught: a reproduction
+target is worth more than a correct method description. The method was described correctly in [14]
+and implemented wrongly anyway.</p>
+
+<h2>VI. Threats to Validity</h2>
+
+<p class="first"><strong>The window is short.</strong> Eight quarters is enough to characterise the
+component structure of a holder matrix, which is a cross-sectional object, but says nothing about
+whether the residual structure is stable. No claim of persistence is made.</p>
+
+<p><strong>The universe is the wrong one for finding residual structure.</strong> Eighty-four US
+large-capitalisation securities is close to the worst case for this question: these are precisely the
+names that every index fund holds, which is why the common component is 78.5%. A study designed to
+find co-holding structure would use smaller or less indexed names. This universe was reused so that
+the three companion studies share a sample, and that choice has a cost which falls squarely on this
+paper's negative result.</p>
+
+<p><strong>The comparison with Ant&oacute;n and Polk is not available.</strong> Their design differs
+in every respect that matters: active mutual fund ownership rather than all 13F filers, which removes
+the index managers that dominate here; monthly holdings over 1980&ndash;2008 rather than eight
+quarterly snapshots; thousands of stocks rather than 84; and a natural experiment for identification.
+Their positive finding and this null are not in tension, and a reader should not treat the latter as
+bearing on the former.</p>
+
+<p><strong>Shared discretion is not deduplicated.</strong> Where two managers in one family both
+report the same position, it is counted twice. This inflates apparent co-holding between securities
+held by large manager families&mdash;which is to say, in the direction of the paper's main
+result&mdash;and has not been corrected. The main result would survive the correction, since it
+concerns a component already at 78.5%, but the residual analysis of Section V-C would need redoing.</p>
+
+<p><strong>Form 13F is a partial census.</strong> It covers institutional managers above the $100
+million threshold exercising investment discretion, and nothing else. Retail, insider, foreign and
+short positions are invisible. The network is the part of ownership that files.</p>
+
+<p><strong>There is no outcome variable.</strong> Nothing here tests whether a co-holding link
+predicts anything. The study characterises a network and tests it against a null; it does not
+establish that the network is useful, and Section V-D is the one place it was tested against an
+external object, with a null result.</p>
+
+<h2>VII. Conclusion</h2>
+
+<p class="first">The premise was that counterparty data should carry structure that price data does
+not. On this universe it carries less. Index ubiquity accounts for 78.5% of the holder matrix against
+the market factor's 42.8% of return variance, and removing one component leaves an ownership network
+that is sparser than the price network it was meant to improve upon. Residual structure exists in
+aggregate&mdash;61 surviving pairs where 18.4 are expected&mdash;but no individual pair stands clear
+of a null in which institutions allocate at random, and the strongest surviving pair is weaker than
+the null's own best draw.</p>
+
+<p>Two readings are available and the data does not choose between them. Either institutional
+co-holding beyond index membership carries little information about the relationships between large
+US equities, or it carries such information and a universe of 84 heavily indexed names is the wrong
+place to look for it. The second is the more likely, and testing it requires the universe this study
+did not use.</p>
+
+<p>What transfers regardless is the handling of the data. Of the four defects in Section III, three
+were found only because a downstream result looked wrong, and one&mdash;the price series wrong by a
+factor of eight&mdash;had already produced a publishable-looking number. In every case the failure
+presented as structure rather than as absence. That is the characteristic signature of a data defect
+in a network study, and it is the reason the validation here is internal to the filings.</p>
+
+<p class="note"><strong>Artifacts.</strong> The implementation, all result tables, the figures and
+the 48 tests are released at <code>https://github.com/heroza2000/finint-research</code> under the MIT
+licence. Every figure quoted in this paper is regenerated from the committed tables by
+<code>scripts/report.py</code>; none is transcribed by hand.</p>
+
+<p class="note" style="border-top:none;margin-top:6pt"><strong>Data availability.</strong> The
+holdings are SEC Form 13F structured data sets, which are public domain and freely redistributable;
+<code>scripts/fetch.py</code> retrieves them, and the Commission's Fair Access policy requires a
+declared contact in the request header. The archives total 687 MB and the cleaned panel 151 MB, so
+neither is committed; both regenerate from the source. The daily price bars used for the comparison
+in Section V-D are third-party data obtained under terms that do not clearly permit republication and
+are not included, which is a real limit on reproducing that section alone.</p>
+
+<p class="note"><strong>AI use.</strong> Analysis code, figures and manuscript drafting for this
+paper were produced with AI assistance (Claude, Anthropic). The author designed the study, specified
+the method and sample rules, verified every reported statistic against the source data, and takes
+full responsibility for the content.</p>
+
+<p class="note"><strong>Declaration of interest.</strong> The author is the founder of Ozagho
+Innovations, LLC. This study tests a research hypothesis and reports a predominantly negative
+finding; it does not evaluate a product of that company. No external funding was received.</p>
+
+<h2>References</h2>
+
+<div id="refs">
+<p>[1] P. A. Gompers and A. Metrick, "Institutional investors and equity prices,"
+<em>Quarterly Journal of Economics</em>, vol. 116, no. 1, pp. 229&ndash;259, 2001.</p>
+<p>[2] J. Lewellen, "Institutional investors and the limits of arbitrage,"
+<em>Journal of Financial Economics</em>, vol. 102, no. 1, pp. 62&ndash;80, 2011.</p>
+<p>[3] I. Ben-David, F. Franzoni, R. Moussawi and J. Sedunov, "The granular nature of large
+institutional investors," <em>Management Science</em>, vol. 67, no. 11, pp. 6629&ndash;6659, 2021.</p>
+<p>[4] M. Ant&oacute;n and C. Polk, "Connected stocks," <em>Journal of Finance</em>, vol. 69, no. 3,
+pp. 1099&ndash;1127, 2014.</p>
+<p>[5] J. Azar, M. C. Schmalz and I. Tecu, "Anticompetitive effects of common ownership,"
+<em>Journal of Finance</em>, vol. 73, no. 4, pp. 1513&ndash;1565, 2018.</p>
+<p>[6] L. Laloux, P. Cizeau, J.-P. Bouchaud and M. Potters, "Noise dressing of financial correlation
+matrices," <em>Physical Review Letters</em>, vol. 83, no. 7, pp. 1467&ndash;1470, 1999.</p>
+<p>[7] V. A. Mar&ccaron;enko and L. A. Pastur, "Distribution of eigenvalues for some sets of random
+matrices," <em>Mathematics of the USSR-Sbornik</em>, vol. 1, no. 4, pp. 457&ndash;483, 1967.</p>
+<p>[8] C. W. J. Granger, "Investigating causal relations by econometric models and cross-spectral
+methods," <em>Econometrica</em>, vol. 37, no. 3, pp. 424&ndash;438, 1969.</p>
+<p>[9] Y. Benjamini and Y. Hochberg, "Controlling the false discovery rate: a practical and powerful
+approach to multiple testing," <em>Journal of the Royal Statistical Society, Series B</em>, vol. 57,
+no. 1, pp. 289&ndash;300, 1995.</p>
+<p>[10] E. F. Fama and K. R. French, "Common risk factors in the returns on stocks and bonds,"
+<em>Journal of Financial Economics</em>, vol. 33, no. 1, pp. 3&ndash;56, 1993.</p>
+<p>[11] US Securities and Exchange Commission, "Form 13F information required of institutional
+investment managers pursuant to Section 13(f) of the Securities Exchange Act of 1934," Washington,
+DC. Structured data sets available at <code>https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets</code>.</p>
+<p>[12] H. B. Mann and D. R. Whitney, "On a test of whether one of two random variables is
+stochastically larger than the other," <em>Annals of Mathematical Statistics</em>, vol. 18, no. 1,
+pp. 50&ndash;60, 1947.</p>
+<p>[13] C. E. Bonferroni, "Teoria statistica delle classi e calcolo delle probabilit&agrave;,"
+<em>Pubblicazioni del R. Istituto Superiore di Scienze Economiche e Commerciali di Firenze</em>,
+vol. 8, pp. 3&ndash;62, 1936.</p>
+<p>[14] H. Ozagho, "Factor structure and apparent causal precedence in US equity returns," working
+paper, 2026. <code>https://ssrn.com/abstract=7822378</code></p>
+<p>[15] H. Ozagho, "Measurement and signature intelligence for equity price series," working paper,
+2026. <code>https://ssrn.com/abstract=7823378</code></p>
+<p>[16] H. Ozagho, "Unified Consensus Ranking Engine v1.3," working paper, 2026.
+<code>https://ssrn.com/abstract=7822998</code></p>
+</div>
+
+</div>
+</body>
+</html>

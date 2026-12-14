@@ -50,13 +50,19 @@ def main() -> None:
         stats["n_gt50"].append(int((c > 0.5).sum()))
         stats["n_gt80"].append(int((c > 0.8).sum()))
         stats["max"].append(float(c.max()))
+    summary = []
     for k, v in stats.items():
         a = np.array(v, dtype=float)
         o = {"n_gt50": int((obs > 0.5).sum()), "n_gt80": int((obs > 0.8).sum()),
              "max": float(obs.max())}[k]
         p = (1 + int((a >= o).sum())) / (DRAWS + 1)
+        summary.append({"statistic": k, "observed": o, "null_mean": a.mean(),
+                        "null_sd": a.std(ddof=1), "null_max": a.max(),
+                        "draws": DRAWS, "components_removed": K, "p": p})
         print(f"  {k:7s} observed {o:8.3f} | null mean {a.mean():8.3f} "
               f"sd {a.std(ddof=1):6.3f} max {a.max():8.3f} | p = {p:.4f}")
+    # Persisted so that every figure quoted in the paper has a row behind it.
+    pd.DataFrame(summary).to_csv("results/null_summary.csv", index=False)
 
     # per-pair significance against the null distribution
     q95 = np.percentile(null_pairs, 95, axis=0)

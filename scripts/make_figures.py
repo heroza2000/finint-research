@@ -70,7 +70,7 @@ def fig1_variance(dpi: int) -> None:
         s = np.linalg.svd(z, full_matrices=False, compute_uv=False) ** 2
         return 100 * s[:10] / s.sum()
 
-    fig, axes = plt.subplots(1, 2, figsize=(7.4, 3.1), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(7.4, 2.75), sharey=True)
     k = np.arange(1, 11)
     for ax, std, name in zip(axes, (False, True),
                              ("covariance scale", "correlation scale")):
