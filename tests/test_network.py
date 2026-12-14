@@ -61,3 +61,31 @@ def test_blocks_emerge_once_the_common_component_is_gone(rng):
     within = (res[:4, :4].sum() - 4) / 12
     between = res[:4, 4:].mean()
     assert within > 0.5 > between
+
+
+
+def test_strip_components_deliberately_does_not_standardise(rng):
+    """The asymmetry with leadlag.remove_factors is intentional.
+
+    Holder columns each sum to one across filers, so they are already
+    commensurable and standardising would change what a share means. Returns
+    are not, which is why that module standardises and this one must not.
+
+    The two are not interchangeable: on columns whose variances differ, this
+    function and a standardising version give materially different residuals.
+    A silent change here would reintroduce the error CLAUDE.md rule 4
+    describes, with nothing to catch it.
+    """
+    n = 800
+    f = rng.normal(size=(n, 1))
+    scales = np.array([0.01, 0.05, 1.0, 5.0, 50.0])
+    x = np.hstack([s * (f + 0.4 * rng.normal(size=(n, 1))) for s in scales])
+
+    plain = strip_components(x, 1)
+
+    sd = x.std(axis=0, ddof=1)
+    standardised = strip_components((x - x.mean(axis=0)) / sd, 1) * sd
+
+    rel = np.abs(plain - standardised).std(axis=0) / sd
+    assert rel.max() > 0.1, "the two scales must not coincide"
+    assert np.allclose(plain.mean(axis=0), 0, atol=1e-9)

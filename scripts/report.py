@@ -17,13 +17,73 @@ R = Path("results")
 PANEL = Path("data/panels/holdings_clean.csv")
 
 
-def pc1_share() -> str:
-    if not PANEL.exists():
-        return "  PC1 share of variance        (needs data/panels; run clean.py)"
-    from finint.network import holder_matrix, variance_shares
-    h = pd.read_csv(PANEL, parse_dates=["period"])
-    m = holder_matrix(h, h.period.max())
-    return f"  PC1 share of variance        {variance_shares(m.to_numpy())[0]:.3f}"
+PRICES = Path("data/close_wide.csv")
+
+
+def _matrices():
+    """The holder matrix and the return panel, or None where data is absent."""
+    import numpy as np
+    m = r = None
+    if PANEL.exists():
+        from finint.network import holder_matrix
+        h = pd.read_csv(PANEL, parse_dates=["period"])
+        m = holder_matrix(h, h.period.max()).to_numpy()
+    if PRICES.exists():
+        px = pd.read_csv(PRICES, index_col=0, parse_dates=True)
+        c = px.notna().sum()
+        r = np.log(px[c[c == c.max()].index].dropna()).diff().dropna().to_numpy()
+    return m, r
+
+
+def scale_block(m, r) -> list[str]:
+    """PC1 on both scales, because the scale changes the answer."""
+    import numpy as np
+    if m is None:
+        return ["  PC1 share of variance        (needs data/panels; run clean.py)"]
+
+    def pc1(a, std):
+        z = a - a.mean(0)
+        if std:
+            z = z / a.std(0, ddof=1)
+        s = np.linalg.svd(z, full_matrices=False, compute_uv=False) ** 2
+        return s[0] / s.sum()
+
+    out = [f"  PC1, ownership, covariance   {pc1(m, False):.3f}",
+           f"  PC1, ownership, correlation  {pc1(m, True):.3f}"]
+    if r is not None:
+        out += [f"  PC1, returns,   covariance   {pc1(r, False):.3f}",
+                f"  PC1, returns,   correlation  {pc1(r, True):.3f}",
+                "",
+                "  The comparison holds on either scale and is wider on the",
+                "  correlation scale. Quoting one without naming it is how the",
+                "  43%-vs-42.8% error happened; see CLAUDE.md rule 4."]
+    return out
+
+
+def density_block(sweep, r) -> list[str]:
+    """Density before removal, which is the real difference between them.
+
+    The ownership row is read from the committed sweep rather than
+    recomputed, so the two cannot drift by a boundary pair.
+    """
+    import numpy as np
+    if r is None:
+        return []
+    from finint.network import cosine, strip_components
+    out = ["Density at a common 0.5 threshold", ""]
+    rows = [("ownership", int(sweep.loc[0].n_gt50), int(sweep.loc[1].n_gt50),
+             int(sweep.loc[0].n_pairs))]
+    z = (r - r.mean(0)) / r.std(0, ddof=1)
+    iu = np.triu_indices(z.shape[1], 1)
+    rows.append(("returns", int((cosine(z)[iu] > 0.5).sum()),
+                 int((cosine(strip_components(z, 1))[iu] > 0.5).sum()),
+                 len(iu[0])))
+    for name, raw, res, n in rows:
+        out.append(f"  {name:10s} {raw:5d} of {n:5d} pairs ({100*raw/n:4.1f}%) "
+                   f"-> {res:4d} after one component ({100*(1-res/raw):.1f}% gone)")
+    out += ["", "  Both dissolve at about the same rate. What differs is how",
+            "  much there was to dissolve.", ""]
+    return out
 
 
 def main() -> None:
@@ -31,9 +91,11 @@ def main() -> None:
            "=" * 62, "",
            "Component structure of the holder matrix (latest quarter)", ""]
 
+    m, rets = _matrices()
     s = pd.read_csv(R / "coholding_factor_sweep.csv").set_index("factors")
     r0, r1 = s.loc[0], s.loc[1]
-    out += [pc1_share(),
+    out += scale_block(m, rets)
+    out += ["",
             f"  median cosine, raw           {r0['median']:+.3f}",
             f"  median cosine, 1 removed     {r1['median']:+.3f}",
             f"  pairs above 0.8, raw         {int(r0.n_gt80)} of {int(r0.n_pairs)}",
@@ -42,6 +104,8 @@ def main() -> None:
             f"{100 * (1 - r1.n_gt80 / r0.n_gt80):.1f}%",
             f"  pairs above 0.5, 1 removed   {int(r1.n_gt50)} "
             f"(from {int(r0.n_gt50)})", ""]
+
+    out += density_block(s, rets)
 
     n = pd.read_csv(R / "coholding_vs_null.csv")
     out += ["Residual pairs against the permutation null", "",

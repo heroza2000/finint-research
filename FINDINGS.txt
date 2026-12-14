@@ -3,13 +3,29 @@ FININT -- institutional ownership networks from SEC Form 13F
 
 Component structure of the holder matrix (latest quarter)
 
-  PC1 share of variance        0.785
+  PC1, ownership, covariance   0.785
+  PC1, ownership, correlation  0.803
+  PC1, returns,   covariance   0.428
+  PC1, returns,   correlation  0.377
+
+  The comparison holds on either scale and is wider on the
+  correlation scale. Quoting one without naming it is how the
+  43%-vs-42.8% error happened; see CLAUDE.md rule 4.
+
   median cosine, raw           +0.849
   median cosine, 1 removed     -0.030
   pairs above 0.8, raw         2133 of 3486
   pairs above 0.8, 1 removed   4
   dissolution of strong pairs  99.8%
   pairs above 0.5, 1 removed   86 (from 3097)
+
+Density at a common 0.5 threshold
+
+  ownership   3097 of  3486 pairs (88.8%) ->   86 after one component (97.2% gone)
+  returns      468 of  3003 pairs (15.6%) ->   22 after one component (95.3% gone)
+
+  Both dissolve at about the same rate. What differs is how
+  much there was to dissolve.
 
 Residual pairs against the permutation null
 

@@ -47,12 +47,21 @@ holds the line.
    put Apple's implied price at 58% of its close while 95.7% of individual
    filers had it right. Check per filer, never in aggregate.
 
-4. **Remove components on the correlation scale, not the covariance scale.**
-   This is not cosmetic: on the published panel, covariance leaves 193
-   surviving Granger edges and correlation leaves 105. Return variances
-   differ enough across names that the first covariance component is partly a
-   volatility ranking rather than the common factor.
-   `tests/test_leadlag.py::test_reproduces_the_published_105_edges` pins it.
+4. **Decide the scale deliberately, and say which one.** On the published
+   return panel, removing components on the covariance scale leaves 193
+   surviving Granger edges and the correlation scale leaves 105: return
+   variances differ enough across names that the first covariance component
+   is partly a volatility ranking rather than the common factor. Returns are
+   therefore standardised (`leadlag.remove_factors`), and holdings are not
+   (`network.strip_components`), because each holder column already sums to
+   one and standardising would change what a share means.
+
+   This error was made twice. The second time it put the returns PC1 share at
+   43% when the like-for-like figure is 42.8% and the standardised figure is
+   37.7%. Any cross-matrix comparison states its scale, and where the
+   conclusion matters it is reported on both --- see `figures/fig1`.
+   `tests/test_leadlag.py::test_reproduces_the_published_105_edges` pins the
+   returns side.
 
 5. **Every claim has a null, and the null must preserve what is not being
    tested.** Co-holding is tested against a permutation of each filer's
@@ -76,6 +85,11 @@ holds the line.
 
 - Do not read a dense raw network as structure. Index ubiquity puts the
   median pairwise similarity at 0.849 before anything is removed.
+- Do not compare two networks at a threshold that one of them barely reaches.
+  The return network has 14 pairs above 0.8 against ownership's 2,133, so a
+  dissolution rate at that threshold compares a ratio on 2,133 with a ratio
+  on 14. Cross-network claims use the 0.5 threshold, where both have
+  hundreds.
 - Do not quote the SEC data sets as one quarter each. They are keyed by
   filing window and contain a long tail of late filings going back to 2001;
   only the dominant period is kept.
@@ -90,7 +104,7 @@ src/finint/
   network.py   holder matrix, component removal, cosine similarity
   leadlag.py   Granger + Benjamini-Hochberg, pinned to the published 105
   universe.py  copied verbatim from the causal repo
-tests/         40 tests, no network, about three seconds
+tests/         48 tests, no network, about three seconds
 results/       every derived table the findings rest on
 ```
 

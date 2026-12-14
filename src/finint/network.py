@@ -3,9 +3,17 @@
 The same few managers hold every large-cap name, so two securities look
 strongly connected simply because Vanguard and BlackRock are large in both.
 On 2026Q2 the first component of the holder matrix carries 78.5% of its
-variance -- far more than the 43% a market factor carries in returns -- and
-removing one component takes the median pairwise similarity from 0.849 to
--0.030, collapsing pairs above 0.8 from 2,133 to four.
+variance, against 42.8% for the market factor in returns on the same scale
+(80.3% and 37.7% once each is standardised). Removing one component takes the
+median pairwise similarity from 0.849 to -0.030 and collapses pairs above 0.8
+from 2,133 to four.
+
+``variance_shares`` and ``strip_components`` work on the covariance scale,
+which is what the weights here call for: each column already sums to one
+across filers, so they are commensurable, and standardising per security
+would change what a filer's share means. Returns are not commensurable that
+way, which is why ``leadlag.remove_factors`` standardises and this does not.
+The distinction is not cosmetic -- see that module.
 
 So the question is never what the raw network looks like. It is what is left.
 """
